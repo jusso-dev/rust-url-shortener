@@ -8,10 +8,10 @@ use crate::models::{Url as DBUrl, NewUrl};
 pub fn get_urls() -> Option<Vec<DBUrl>> {
     use crate::schema::urls::dsl::*;
 
-    let connection = get_connection_pool().get().unwrap();
+    let mut connection = get_connection_pool().get().unwrap();
     
     let results = urls
-        .load::<DBUrl>(&connection);
+        .load::<DBUrl>(&mut connection);
         
     match results {
         Ok(results) => Some(results),
@@ -22,12 +22,12 @@ pub fn get_urls() -> Option<Vec<DBUrl>> {
 pub fn get_url(url:String) -> Option<DBUrl> {
 
     use crate::schema::urls::dsl::*;
-    let connection = get_connection_pool().get().unwrap();
+    let mut connection = get_connection_pool().get().unwrap();
     
     // Return a single url
     let result:DBUrl = urls
         .filter(short_url.eq(url))
-        .first(&connection)
+        .first(&mut connection)
         .unwrap();
         
     if result.short_url == "" {
@@ -51,7 +51,7 @@ pub async fn create_url(url: ApiUrl) -> Option<Validation> {
 
     use crate::schema::urls::dsl::*;
 
-    let connection = get_connection_pool().get().unwrap();
+    let mut connection = get_connection_pool().get().unwrap();
     let new_url = NewUrl {
         short_url: &url.short_url,
         long_url: &url.long_url,
@@ -60,7 +60,7 @@ pub async fn create_url(url: ApiUrl) -> Option<Validation> {
     
     let result = diesel::insert_into(urls)
             .values(&new_url)
-            .execute(&connection)
+            .execute(&mut connection)
             .unwrap();
 
     match result {
@@ -73,7 +73,7 @@ pub fn update_url(url: UpdateUrl) -> Option<bool> {
     println!("Updating user: {:?}", url);
     use crate::schema::urls::dsl::*;
 
-    let connection = get_connection_pool().get().unwrap();
+    let mut connection = get_connection_pool().get().unwrap();
     let updated_url = UpdateUrl {
         id: url.id,
         short_url: url.short_url,
@@ -82,7 +82,7 @@ pub fn update_url(url: UpdateUrl) -> Option<bool> {
 
     let result = diesel::update(urls.find(url.id))
         .set(&updated_url)
-        .execute(&connection);
+        .execute(&mut connection);
 
     match result {
         Ok(_) => Some(true),
@@ -93,10 +93,10 @@ pub fn update_url(url: UpdateUrl) -> Option<bool> {
 pub fn delete_user(_id: i32) -> Option<bool> {
     use crate::schema::urls::dsl::*;
 
-    let connection = get_connection_pool().get().unwrap();
+    let mut connection = get_connection_pool().get().unwrap();
 
     let result = diesel::delete(urls.find(_id))
-        .execute(&connection);
+        .execute(&mut connection);
 
     match result {
         Ok(_) => Some(true),
@@ -126,11 +126,11 @@ fn is_duplicate_url(check_long_url:String) -> bool {
     }
 
     use crate::schema::urls::dsl::*;
-    let connection = get_connection_pool().get().unwrap();
+    let mut connection = get_connection_pool().get().unwrap();
     
     let url_not_found = urls
     .filter(long_url.eq(&check_long_url))
-    .first::<DBUrl>(&connection)
+    .first::<DBUrl>(&mut connection)
     .is_err();
 
     match url_not_found {

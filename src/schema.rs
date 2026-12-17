@@ -1,4 +1,4 @@
-table! {
+diesel::table! {
     urls (id) {
         id -> Int4,
         short_url -> Varchar,
